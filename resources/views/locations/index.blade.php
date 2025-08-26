@@ -6,8 +6,8 @@
 <div class="row">
     <div class="col-12">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1><i class="fas fa-map-marker-alt me-2"></i>Locais Cadastrados</h1>
-            <a href="{{ route('locations.create') }}" class="btn btn-primary">
+            <h1 class="title"><i class="fas fa-map-marker-alt me-2"></i>Locais Cadastrados</h1>
+            <a href="{{ route('locations.create') }}" class="btn btn-outline-light">
                 <i class="fas fa-plus me-1"></i>Adicionar Local
             </a>
         </div>
@@ -57,10 +57,10 @@
                                         </p>
                                     </div>
                                     <div class="btn-group btn-group-sm">
-                                        <a href="{{ route('locations.show', $location->id) }}" class="btn btn-outline-primary btn-sm">
+                                        <a href="{{ route('locations.show', $location->id) }}" class="btn btn-outline-success btn-sm">
                                             <i class="fas fa-eye"></i>
                                         </a>
-                                        <a href="{{ route('locations.edit', $location->id) }}" class="btn btn-outline-warning btn-sm">
+                                        <a href="{{ route('locations.edit', $location->id) }}" class="btn btn-outline-primary btn-sm">
                                             <i class="fas fa-edit"></i>
                                         </a>
                                         <form action="{{ route('locations.destroy', $location->id) }}" method="POST" class="d-inline">
@@ -88,25 +88,55 @@
 </div>
 @endsection
 
-@section('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Inicializar o mapa
-    var map = L.map('map').setView([-23.5505, -46.6333], 10); // São Paulo centro inicial
+@section('styles')
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<!-- Geocoder plugin CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+<style>
+    #map {
+        height: 500px;
+        width: 100%;
+    }
+</style>
+@endsection
 
-    // Adicionar camada do OpenStreetMap
+@section('scripts')
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<!-- Geocoder plugin JS -->
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Inicializar o mapa
+    var map = L.map('map').setView([-23.5505, -46.6333], 10); // São Paulo como centro
+
+    // Camada OpenStreetMap
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '@ OpenStreetMap contributors'
+        attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
-    // Array para armazenar os marcadores
+    // Barra de busca (Geocoder)
+    var geocoder = L.Control.geocoder({
+        defaultMarkGeocode: false
+    })
+    .on('markgeocode', function(e) {
+        var latlng = e.geocode.center;
+
+        L.marker(latlng).addTo(map)
+            .bindPopup(`<strong>${e.geocode.name}</strong>`)
+            .openPopup();
+
+        map.setView(latlng, 16);
+    })
+    .addTo(map);
+
+    // Marcadores dos locais vindos do backend
+    var locations = {!! json_encode($locations) !!};
     var markers = [];
 
-    // Dados dos locais do PHP
-    var locations = {!! json_encode($locations) !!};
-
-    // Adicionar marcadores para cada local
-    locations.forEach(function(location) {
+    locations.forEach(function (location) {
         var marker = L.marker([location.latitude, location.longitude])
             .addTo(map)
             .bindPopup(`
@@ -125,7 +155,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Ajustar o zoom para mostrar todos os marcadores
     if (markers.length > 0) {
-        var group = new L.featureGroup(markers);
+        var group = L.featureGroup(markers);
         map.fitBounds(group.getBounds().pad(0.1));
     }
 });

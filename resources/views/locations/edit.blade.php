@@ -7,7 +7,7 @@
     <div class="col-12">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1><i class="fas fa-edit me-2"></i>Editar Local</h1>
-            <a href="{{ route('locations.show', $location->id) }}" class="btn btn-outline-secondary">
+            <a href="{{ route('locations.show', $location->id) }}" class="btn btn-outline-light">
                 <i class="fas fa-arrow-left me-1"></i>Voltar
             </a>
         </div>
@@ -26,7 +26,7 @@
                 <div class="mt-3">
                     <small class="text-muted">
                         <i class="fas fa-info-circle me-1"></i>
-                        Clique no mapa para atualizar as coordenadas do Local
+                        Clique no mapa ou use a busca para atualizar as coordenadas do Local
                     </small>
                 </div>
             </div>
@@ -115,7 +115,7 @@
                     </div>
 
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-warning">
+                        <button type="submit" class="btn btn-primary">
                             <i class="fas fa-save me-1"></i>Atualizar Local
                         </button>
                     </div>
@@ -126,7 +126,12 @@
 </div>
 @endsection
 
+@section('styles')
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+@endsection
+
 @section('scripts')
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Inicializar o mapa com as coordenadas do local
@@ -140,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Adicionar marcador inicial
     var marker = L.marker([{{ $location->latitude }}, {{ $location->longitude }}]).addTo(map);
 
-    // Evento de clique no mapa
+    // Evento de clique no mapa para atualizar coordenadas
     map.on('click', function(e) {
         var lat = e.latlng.lat;
         var lng = e.latlng.lng;
@@ -161,6 +166,35 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         `).openPopup();
     });
+
+    // Adicionar controle de busca (geocoder)
+    var geocoder = L.Control.geocoder({
+        defaultMarkGeocode: false
+    })
+    .on('markgeocode', function(e) {
+        var latlng = e.geocode.center;
+
+        // Atualizar campos latitude e longitude
+        document.getElementById('latitude').value = latlng.lat.toFixed(8);
+        document.getElementById('longitude').value = latlng.lng.toFixed(8);
+
+        // Mover marcador para a posição da busca
+        marker.setLatLng(latlng).openPopup();
+
+        // Centralizar mapa na posição da busca
+        map.setView(latlng, 15);
+
+        // Atualizar popup do marcador com o nome do lugar buscado
+        marker.bindPopup(`
+            <div class="text-center">
+                <strong>Local buscado:</strong><br>
+                ${e.geocode.name}<br>
+                Lat: ${latlng.lat.toFixed(8)}<br>
+                Lng: ${latlng.lng.toFixed(8)}
+            </div>
+        `).openPopup();
+    })
+    .addTo(map);
 });
 </script>
 @endsection

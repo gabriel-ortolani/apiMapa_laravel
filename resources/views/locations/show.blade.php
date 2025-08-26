@@ -2,16 +2,20 @@
 
 @section('title', $location->name . ' - Laravel Maps App')
 
+@section('styles')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+@endsection
+
 @section('content')
 <div class="row">
     <div class="col-12">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1><i class="fas fa-map-marker-alt me-2"></i>{{ $location->name }}</h1>
             <div>
-                <a href="{{ route('locations.edit', $location->id) }}" class="btn btn-warning me-2">
+                <a href="{{ route('locations.edit', $location->id) }}" class="btn btn-primary me-2">
                     <i class="fas fa-edit me-1"></i>Editar
                 </a>
-                <a href="{{ route('locations.index') }}" class="btn btn-outline-secondary">
+                <a href="{{ route('locations.index') }}" class="btn btn-outline-light">
                     <i class="fas fa-arrow-left me-1"></i>Voltar
                 </a>
             </div>
@@ -96,7 +100,7 @@
                 <hr>
 
                 <div class="d-grid gap-2">
-                    <a href="{{ route('locations.edit', $location->id) }}" class="btn btn-warning">
+                    <a href="{{ route('locations.edit', $location->id) }}" class="btn btn-primary">
                         <i class="fas fa-edit me-1"></i>Editar Local
                     </a>
 
@@ -108,7 +112,6 @@
                         </button>
                     </form>
                 </div>
-
             </div>
         </div>
     </div>
@@ -116,6 +119,8 @@
 @endsection
 
 @section('scripts')
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Inicializar o mapa
@@ -146,6 +151,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Abrir popup automaticamente
     marker.openPopup();
+
+    // Adicionar barra de busca (Geocoder)
+    L.Control.geocoder({
+        defaultMarkGeocode: true
+    }).addTo(map);
 });
 </script>
 @endsection

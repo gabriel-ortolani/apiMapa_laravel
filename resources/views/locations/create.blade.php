@@ -7,7 +7,7 @@
     <div class="col-12">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1><i class="fas fa-plus me-2"></i>Adicionar Novo Local</h1>
-            <a href="{{ route('locations.index') }}" class="btn btn-outline-secondary">
+            <a href="{{ route('locations.index') }}" class="btn btn-outline-light">
                 <i class="fas fa-arrow-left me-1"></i>Voltar
             </a>
         </div>
@@ -26,12 +26,13 @@
                 <div class="mt-3">
                     <small class="text-muted">
                         <i class="fas fa-info-circle me-1"></i>
-                        Clique no mapa para selecionar as coordenadas do Local
+                        Clique no mapa ou use a barra de busca para definir as coordenadas do Local
                     </small>
                 </div>
             </div>
         </div>
     </div>
+
     <!-- Formulário -->
     <div class="col-md-4">
         <div class="card">
@@ -44,52 +45,50 @@
                     <div class="mb-3">
                         <label for="name" class="form-label">Nome do Local</label>
                         <input type="text" class="form-control @error('name') is-invalid @enderror"
-                            id="name" name="name" value="{{ old('name') }}" required>
+                               id="name" name="name" value="{{ old('name') }}" required>
                         @error('name')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
+
                     <div class="mb-3">
                         <label for="description" class="form-label">Descrição</label>
                         <textarea class="form-control @error('description') is-invalid @enderror"
-                            id="description" name="description" rows="3">{{ old('description') }}</textarea>
+                                  id="description" name="description" rows="3">{{ old('description') }}</textarea>
                         @error('description')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
+
                     <div class="mb-3">
                         <label for="address" class="form-label">Endereço</label>
                         <input type="text" class="form-control @error('address') is-invalid @enderror"
-                            id="address" name="address" value="{{ old('address') }}">
+                               id="address" name="address" value="{{ old('address') }}">
                         @error('address')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
+
                     <div class="mb-3">
                         <label for="category" class="form-label">Categoria</label>
                         <select class="form-select @error('category') is-invalid @enderror"
-                            id="category" name="category">
+                                id="category" name="category">
                             <option value="">Selecione uma categoria</option>
-                            <option value="Restaurante" {{ old('category') == 'Restaurante' ? 'selected' : '' }}>Restaurante</option>
-                            <option value="Hotel" {{ old('category') == 'Hotel' ? 'selected' : '' }}>Hotel</option>
-                            <option value="Shopping" {{ old('category') == 'Shopping' ? 'selected' : '' }}>Shopping</option>
-                            <option value="Parque" {{ old('category') == 'Parque' ? 'selected' : '' }}>Parque</option>
-                            <option value="Museu" {{ old('category') == 'Museu' ? 'selected' : '' }}>Museu</option>
-                            <option value="Teatro" {{ old('category') == 'Teatro' ? 'selected' : '' }}>Teatro</option>
-                            <option value="Hospital" {{ old('category') == 'Hospital' ? 'selected' : '' }}>Hospital</option>
-                            <option value="Escola" {{ old('category') == 'Escola' ? 'selected' : '' }}>Escola</option>
-                            <option value="Outro" {{ old('category') == 'Outro' ? 'selected' : '' }}>Outro</option>
+                            @foreach(['Restaurante','Hotel','Shopping','Parque','Museu','Teatro','Hospital','Escola','Outro'] as $cat)
+                                <option value="{{ $cat }}" {{ old('category') == $cat ? 'selected' : '' }}>{{ $cat }}</option>
+                            @endforeach
                         </select>
                         @error('category')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
+
                     <div class="row">
                         <div class="col-6">
                             <div class="mb-3">
                                 <label for="latitude" class="form-label">Latitude *</label>
                                 <input type="number" step="any" class="form-control @error('latitude') is-invalid @enderror"
-                                    id="latitude" name="latitude" value="{{ old('latitude') }}" required>
+                                       id="latitude" name="latitude" value="{{ old('latitude') }}" required>
                                 @error('latitude')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -99,13 +98,14 @@
                             <div class="mb-3">
                                 <label for="longitude" class="form-label">Longitude *</label>
                                 <input type="number" step="any" class="form-control @error('longitude') is-invalid @enderror"
-                                    id="longitude" name="longitude" value="{{ old('longitude') }}" required>
+                                       id="longitude" name="longitude" value="{{ old('longitude') }}" required>
                                 @error('longitude')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>
                     </div>
+
                     <div class="d-grid">
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-save me-1"></i>Salvar Local
@@ -118,43 +118,71 @@
 </div>
 @endsection
 
-@section('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Inicializar o mapa
-    var map = L.map('map').setView([-23.5505, -46.6333], 10); // São Paulo como centro inicial
+@section('styles')
+<!-- Leaflet e Geocoder CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+@endsection
 
-    // Adicionar camada do OpenStreetMap
+@section('scripts')
+<!-- Leaflet e Geocoder JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var map = L.map('map').setView([-23.5505, -46.6333], 10);
+
+    // Tile layer
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
     var marker = null;
 
-    // Evento de clique no mapa
-    map.on('click', function(e) {
-        var lat = e.latlng.lat;
-        var lng = e.latlng.lng;
-
-        // Preencher os campos de latitude e longitude
-        document.getElementById('latitude').value = lat.toFixed(8);
-        document.getElementById('longitude').value = lng.toFixed(8);
-
-        // Remover marcador anterior se existir
+    // Função para adicionar marcador e preencher campos
+    function setMarker(lat, lng, popupText = null) {
         if (marker) {
             map.removeLayer(marker);
         }
 
-        // Adicionar novo marcador
         marker = L.marker([lat, lng]).addTo(map);
-        marker.bindPopup(`
+
+        if (popupText) {
+            marker.bindPopup(popupText).openPopup();
+        }
+
+        document.getElementById('latitude').value = lat.toFixed(8);
+        document.getElementById('longitude').value = lng.toFixed(8);
+    }
+
+    // Evento de clique no mapa
+    map.on('click', function (e) {
+        setMarker(e.latlng.lat, e.latlng.lng, `
             <div class="text-center">
                 <strong>Coordenadas selecionadas:</strong><br>
-                Lat: ${lat.toFixed(8)}<br>
-                Lng: ${lng.toFixed(8)}
+                Lat: ${e.latlng.lat.toFixed(8)}<br>
+                Lng: ${e.latlng.lng.toFixed(8)}
             </div>
-        `).openPopup();
+        `);
     });
+
+    // Geocoder (barra de busca)
+    L.Control.geocoder({
+        defaultMarkGeocode: false
+    })
+    .on('markgeocode', function (e) {
+        var latlng = e.geocode.center;
+        setMarker(latlng.lat, latlng.lng, `
+            <div class="text-center">
+                <strong>${e.geocode.name}</strong><br>
+                Lat: ${latlng.lat.toFixed(8)}<br>
+                Lng: ${latlng.lng.toFixed(8)}
+            </div>
+        `);
+        map.setView(latlng, 16);
+    })
+    .addTo(map);
 });
 </script>
 @endsection
